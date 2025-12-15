@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geração Eleita - Competição de Adolescentes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto+Slab:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Incluir biblioteca do Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #2c6bbe;
+            --primary-dark: #1a4a8c;
+            --secondary: #e6af2e;
+            --secondary-dark: #d49a1c;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f5f7fb;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo i {
+            font-size: 2.2rem;
+            color: var(--secondary);
+        }
+
+        .logo h1 {
+            font-family: 'Roboto Slab', serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .logo span {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            margin-bottom: 1.2rem;
+            color: var(--primary);
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .card-title i {
+            color: var(--secondary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: var(--radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(90%);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--secondary-dark);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: var(--dark);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+
+        .add-adolescent-btn {
+            margin: 1.5rem 0 2.5rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .modal-header h2 {
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ced4da;
+            border-radius: var(--radius);
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 107, 190, 0.2);
+        }
+
+        .adolescent-card {
+            display: flex;
+            flex-direction: column;
+            border-left: 5px solid var(--primary);
+            position: relative;
+        }
+
+        .adolescent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .adolescent-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .adolescent-age {
+            background-color: var(--light-gray);
+            color: var(--gray);
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .adolescent-points {
+            background-color: var(--light);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .points-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .points-label {
+            font-size: 0.9rem;
+            color: var(--gray);
+            margin-top: 0.3rem;
+        }
+
+        .progress-container {
+            margin: 1rem 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: var(--light-gray);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .adolescent-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.7rem;
+            margin-top: 1.2rem;
+        }
+
+        .adolescent-actions .btn {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .adolescent-actions .delete-btn {
+            grid-column: 1 / -1;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+
+        .points-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .points-table th {
+            background-color: var(--primary);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .points-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .points-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .points-table tr:hover {
+            background-color: #f0f4ff;
+        }
+
+        .points-table .points-positive {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .points-table .points-negative {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .footer {
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 1.5rem 2rem;
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .highlight {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--gray);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--light-gray);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+            color: var(--gray);
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background-color: var(--success);
+            color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--light-gray);
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            padding: 0.8rem 1.5rem;
+            background: none;
+            border: none;
+            font-weight: 500;
+            color: var(--gray);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+        }
+
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .connection-status.online {
+            color: #4caf50;
+        }
+
+        .connection-status.offline {
+            color: #ff9800;
+        }
+
+        .connection-status.error {
+            color: #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .cards-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .adolescent-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-crown"></i>
+                <div>
+                    <h1>Geração Eleita</h1>
+                    <span>Competição de Adolescentes</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div class="connection-status" id="connectionStatus">
+                    <i class="fas fa-circle"></i>
+                    <span>Conectando...</span>
+                </div>
+                <button class="btn btn-secondary" id="viewPointsTableBtn">
+                    <i class="fas fa-table"></i> Tabela
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" data-tab="adolescents">Adolescentes</button>
+            <button class="tab" data-tab="info">Informações</button>
+            <button class="tab" data-tab="ranking">Ranking</button>
+            <button class="tab" data-tab="config">Configuração</button>
+        </div>
+        
+        <div class="tab-content active" id="adolescents-tab">
+            <div class="add-adolescent-btn">
+                <button class="btn btn-success" id="addAdolescentBtn">
+                    <i class="fas fa-user-plus"></i> Adicionar Adolescente
+                </button>
+            </div>
+            
+            <div class="cards-container" id="adolescentsContainer">
+                <div class="loading" id="loadingAdolescents">
+                    <i class="fas fa-spinner"></i>
+                    <p>Carregando adolescentes...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="info-tab">
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-info-circle"></i> Informações da Competição</h2>
+                <p><strong>Duração:</strong> 6 meses consecutivos</p>
+                <p><strong>Modalidade:</strong> Individual, com momentos de atividades em grupo</p>
+                <p><strong>Premiação:</strong> Todos que alcançarem no mínimo 90% da pontuação total possível serão vencedores</p>
+                <p><strong>Classificação:</strong></p>
+                <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                    <li>🥇 1º lugar geral -- premiação + bônus especial</li>
+                    <li>🥈 2º lugar</li>
+                    <li>🥉 3º lugar</li>
+                </ul>
+                <p style="margin-top: 1rem;"><span class="highlight">Importante:</span> Ninguém perde. Quem não atingir a meta receberá incentivo espiritual e reconhecimento pela participação.</p>
+                
+                <h3 style="margin-top: 1.5rem; color: var(--primary);">Atividades que Geram Pontuação</h3>
+                <div class="table-container" style="margin-top: 1rem;">
+                    <table class="points-table">
+                        <thead>
+                            <tr>
+                                <th>Atividade</th>
+                                <th>Pontuação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Presença no culto</td>
+                                <td class="points-positive">+10 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Presença na EBD</td>
+                                <td class="points-positive">+5 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Presença em Ensaio</td>
+                                <td class="points-positive">+5 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Participação em Saídas</td>
+                                <td class="points-positive">+10 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Ação Social / Evangelismo</td>
+                                <td class="points-positive">+20 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Dinâmica Especial em Grupo</td>
+                                <td class="points-positive">+10 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Falta sem justificativa no culto</td>
+                                <td class="points-negative">-10 pontos</td>
+                            </tr>
+                            <tr>
+                                <td>Desrespeito à liderança ou colega</td>
+                                <td class="points-negative">-10 pontos</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="ranking-tab">
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-trophy"></i> Ranking da Competição</h2>
+                <p>O ranking será atualizado automaticamente conforme os pontos são registrados.</p>
+                <div class="table-container" style="margin-top: 1.5rem;">
+                    <table class="points-table" id="rankingTable">
+                        <thead>
+                            <tr>
+                                <th>Posição</th>
+                                <th>Nome</th>
+                                <th>Pontuação</th>
+                                <th>Progresso (90% meta)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rankingBody">
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 2rem;">
+                                    <div class="loading">
+                                        <i class="fas fa-spinner"></i>
+                                        <p>Carregando ranking...</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="config-tab">
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-cogs"></i> Configuração do Sistema</h2>
+                
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">Status da Conexão</h3>
+                    <div id="connectionDetails" style="background-color: var(--light); padding: 1rem; border-radius: var(--radius);">
+                        <p><strong>Banco de dados:</strong> <span id="dbStatus">Verificando...</span></p>
+                        <p><strong>Modo de operação:</strong> <span id="operationMode">Verificando...</span></p>
+                        <p><strong>Armazenamento:</strong> <span id="storageType">Verificando...</span></p>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">Configuração do Supabase</h3>
+                    <p>Para usar o Supabase como banco de dados, você precisa:</p>
+                    <ol style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                        <li>Criar um projeto no <a href="https://supabase.com" target="_blank">Supabase</a></li>
+                        <li>Criar as tabelas no SQL Editor</li>
+                        <li>Configurar as políticas de segurança (RLS)</li>
+                    </ol>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <button class="btn btn-secondary" id="testConnectionBtn">
+                            <i class="fas fa-plug"></i> Testar Conexão
+                        </button>
+                        <button class="btn btn-secondary" id="setupDatabaseBtn" style="margin-left: 0.5rem;">
+                            <i class="fas fa-database"></i> Configurar Banco
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--light-gray);">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">Instruções SQL para o Supabase</h3>
+                    <div style="background-color: #f5f5f5; padding: 1rem; border-radius: var(--radius); font-family: monospace; font-size: 0.9rem; overflow-x: auto;">
+                        <pre id="sqlInstructions">
+-- Apaga as tabelas antigas se elas existirem, para evitar conflitos
+DROP TABLE IF EXISTS historico_pontos;
+DROP TABLE IF EXISTS adolescentes;
+
+-- Cria a tabela de adolescentes
+CREATE TABLE adolescentes (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  nome TEXT NOT NULL,
+  idade INTEGER NOT NULL,
+  contato TEXT,
+  observacoes TEXT,
+  pontos INTEGER DEFAULT 0,
+  criado_em TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Cria a tabela de histórico de pontos
+CREATE TABLE historico_pontos (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  adolescente_id BIGINT REFERENCES adolescentes(id) ON DELETE CASCADE,
+  nome_adolescente TEXT NOT NULL,
+  atividade TEXT NOT NULL,
+  pontos INTEGER NOT NULL,
+  total_pontos INTEGER NOT NULL,
+  data TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Habilita a Segurança em Nível de Linha (RLS)
+ALTER TABLE adolescentes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE historico_pontos ENABLE ROW LEVEL SECURITY;
+
+-- Cria uma política para permitir que QUALQUÉUM (usando a chave 'anon')
+-- possa LER, INSERIR, ATUALIZAR e DELETAR dados na tabela 'adolescentes'.
+CREATE POLICY "Permitir operações completas na tabela adolescentes" ON adolescentes
+FOR ALL USING (true);
+
+-- Cria uma política para permitir que QUALQUÉUM (usando a chave 'anon')
+-- possa LER, INSERIR, ATUALIZAR e DELETAR dados na tabela 'historico_pontos'.
+CREATE POLICY "Permitir operações completas na tabela historico_pontos" ON historico_pontos
+FOR ALL USING (true);
+                        </pre>
+                    </div>
+                    <button class="btn btn-secondary" id="copySqlBtn" style="margin-top: 1rem;">
+                        <i class="fas fa-copy"></i> Copiar SQL
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar adolescente -->
+    <div class="modal" id="addAdolescentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-user-plus"></i> Adicionar Adolescente</h2>
+                <button class="close-btn" id="closeAddModal">&times;</button>
+            </div>
+            <form id="adolescentForm">
+                <div class="form-group">
+                    <label for="adolescentName">Nome Completo *</label>
+                    <input type="text" id="adolescentName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="adolescentAge">Idade *</label>
+                    <input type="number" id="adolescentAge" class="form-control" min="12" max="18" required>
+                </div>
+                <div class="form-group">
+                    <label for="adolescentContact">Contato (Responsável)</label>
+                    <input type="tel" id="adolescentContact" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="adolescentObservations">Observações</label>
+                    <textarea id="adolescentObservations" class="form-control" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-success" style="flex: 1;" id="submitAdolescentBtn">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="cancelAddBtn" style="flex: 1;">
+                        <i class="fas fa-times"></i> Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar/remover pontos -->
+    <div class="modal" id="pointsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="pointsModalTitle"><i class="fas fa-plus-circle"></i> Adicionar Pontos</h2>
+                <button class="close-btn" id="closePointsModal">&times;</button>
+            </div>
+            <div id="pointsModalBody">
+                <!-- Conteúdo será preenchido via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para excluir adolescente -->
+    <div class="modal" id="deleteAdolescentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> Confirmar Exclusão</h2>
+                <button class="close-btn" id="closeDeleteModal">&times;</button>
+            </div>
+            <div id="deleteModalBody">
+                <p>Tem certeza que deseja excluir <strong id="deleteAdolescentName"></strong>?</p>
+                <p style="color: var(--danger); margin-top: 1rem;">Esta ação não pode ser desfeita e também excluirá todo o histórico de pontos deste adolescente.</p>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button class="btn btn-danger" id="confirmDeleteBtn" style="flex: 1;">
+                    <i class="fas fa-trash"></i> Confirmar Exclusão
+                </button>
+                <button class="btn btn-secondary" id="cancelDeleteBtn" style="flex: 1;">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para visualizar tabela de pontuação -->
+    <div class="modal" id="pointsTableModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-table"></i> Tabela Completa de Pontuação</h2>
+                <button class="close-btn" id="closePointsTableModal">&times;</button>
+            </div>
+            <div class="table-container">
+                <table class="points-table">
+                    <thead>
+                        <tr>
+                            <th>Atividade</th>
+                            <th>Pontuação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="2" style="background-color: #f0f4ff; font-weight: 600;">ATIVIDADES REGULARES</td>
+                        </tr>
+                        <tr>
+                            <td>Presença no culto</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Presença na EBD</td>
+                            <td class="points-positive">+5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Presença em Ensaio</td>
+                            <td class="points-positive">+5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Participação em Saídas</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="background-color: #f0f4ff; font-weight: 600;">ATIVIDADES ESPECIAIS</td>
+                        </tr>
+                        <tr>
+                            <td>Ação Social / Evangelismo</td>
+                            <td class="points-positive">+20 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Dinâmica Especial em Grupo</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="background-color: #f0f4ff; font-weight: 600;">PONTUAÇÃO EXTRA (BÔNUS)</td>
+                        </tr>
+                        <tr>
+                            <td>Frequência perfeita no mês</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Pontualidade constante (mês)</td>
+                            <td class="points-positive">+5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Destaque espiritual do mês</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Leitura bíblica mensal concluída</td>
+                            <td class="points-positive">+10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="background-color: #f0f4ff; font-weight: 600;">FORMAS DE PERDA DE PONTUAÇÃO</td>
+                        </tr>
+                        <tr>
+                            <td>Falta sem justificativa no culto</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Falta sem justificativa na EBD</td>
+                            <td class="points-negative">-5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Falta sem justificativa em ensaio</td>
+                            <td class="points-negative">-5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Falta em saída</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Atraso frequente no mês</td>
+                            <td class="points-negative">-5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Uso inadequado do celular durante atividades</td>
+                            <td class="points-negative">-5 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Desrespeito à liderança ou colega</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Brincadeiras ofensivas ou palavreado impróprio</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Falta de compromisso repetitiva</td>
+                            <td class="points-negative">-15 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Falta em momento de oração/consagração sem justificativa</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                        <tr>
+                            <td>Zombaria ou desinteresse proposital em atividades espirituais</td>
+                            <td class="points-negative">-10 pontos</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Competição "Geração Eleita" - Desenvolvido para acompanhamento espiritual de adolescentes</p>
+            <p>Sistema com armazenamento em Supabase | Pontuação baseada em atividades cristãs</p>
+        </div>
+    </footer>
+
+    <script>
+        // Configuração do Supabase
+        const SUPABASE_URL = 'https://mkheonppgqqrmbhzpyas.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1raGVvbnBwZ3Fxcm1iaHpweWFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTU3MDgsImV4cCI6MjA4MTM3MTcwOH0.nFv9NKze34CZvd4Rpy7bp0spjgeA6jKEqzG2zQ-ptUE';
+        
+        // Inicializar cliente Supabase
+        let supabase;
+        let supabaseConnected = false;
+        let usingLocalStorage = false;
+        
+        // Dados da aplicação
+        let adolescentes = [];
+        
+        // Pontuação máxima estimada baseada no documento
+        const PONTUACAO_MAXIMA_ESTIMADA = 850;
+        const META_PONTUACAO = PONTUACAO_MAXIMA_ESTIMADA * 0.9; // 90% da pontuação máxima
+        
+        // Elementos DOM
+        const addAdolescentBtn = document.getElementById('addAdolescentBtn');
+        const addAdolescentModal = document.getElementById('addAdolescentModal');
+        const closeAddModal = document.getElementById('closeAddModal');
+        const cancelAddBtn = document.getElementById('cancelAddBtn');
+        const adolescentForm = document.getElementById('adolescentForm');
+        const adolescentsContainer = document.getElementById('adolescentsContainer');
+        const loadingAdolescents = document.getElementById('loadingAdolescents');
+        const pointsModal = document.getElementById('pointsModal');
+        const closePointsModal = document.getElementById('closePointsModal');
+        const pointsTableModal = document.getElementById('pointsTableModal');
+        const closePointsTableModal = document.getElementById('closePointsTableModal');
+        const viewPointsTableBtn = document.getElementById('viewPointsTableBtn');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const rankingBody = document.getElementById('rankingBody');
+        const submitAdolescentBtn = document.getElementById('submitAdolescentBtn');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const connectionDetails = document.getElementById('connectionDetails');
+        const dbStatus = document.getElementById('dbStatus');
+        const operationMode = document.getElementById('operationMode');
+        const storageType = document.getElementById('storageType');
+        const testConnectionBtn = document.getElementById('testConnectionBtn');
+        const setupDatabaseBtn = document.getElementById('setupDatabaseBtn');
+        const copySqlBtn = document.getElementById('copySqlBtn');
+        const sqlInstructions = document.getElementById('sqlInstructions');
+
+        // Elementos do Modal de Exclusão
+        const deleteAdolescentModal = document.getElementById('deleteAdolescentModal');
+        const closeDeleteModal = document.getElementById('closeDeleteModal');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const deleteAdolescentName = document.getElementById('deleteAdolescentName');
+        let adolescentIdToDelete = null;
+        
+        // Inicializar Supabase
+        async function initSupabase() {
+            try {
+                console.log('Inicializando Supabase...');
+                supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                console.log('Cliente Supabase criado.', supabase);
+                
+                // Testar conexão verificando se a tabela 'adolescentes' existe
+                const { data, error } = await supabase.from('adolescentes').select('id').limit(1);
+                
+                if (error) {
+                    console.error('Erro ao testar conexão com a tabela "adolescentes":', error);
+                    throw error;
+                }
+                
+                console.log('Conexão com Supabase estabelecida com sucesso!');
+                supabaseConnected = true;
+                setConnectionStatus('online', 'Conectado ao Supabase');
+                await carregarAdolescentes();
+                
+            } catch (error) {
+                console.error('Erro ao conectar com Supabase:', error);
+                if (error.message.includes('permission denied') || error.message.includes('does not exist')) {
+                    setConnectionStatus('offline', 'Banco de dados não configurado');
+                    mostrarNotificacao('O banco de dados não foi configurado. Usando modo offline. Verifique a aba "Configuração".', 'warning');
+                } else {
+                    setConnectionStatus('error', `Erro de conexão`);
+                    mostrarNotificacao(`Erro de conexão: ${error.message}`, 'danger');
+                }
+                usingLocalStorage = true;
+                loadFromLocalStorage();
+            }
+        }
+        
+        // Função para definir status da conexão
+        function setConnectionStatus(status, message) {
+            const icon = connectionStatus.querySelector('i');
+            const text = connectionStatus.querySelector('span');
+            
+            connectionStatus.className = `connection-status ${status}`;
+            
+            if (status === 'online') {
+                icon.className = 'fas fa-circle';
+                text.textContent = message || 'Conectado';
+                dbStatus.textContent = 'Supabase (Online)';
+                operationMode.textContent = 'Banco de dados em nuvem';
+                storageType.textContent = 'Armazenamento persistente';
+            } else if (status === 'offline') {
+                icon.className = 'fas fa-exclamation-circle';
+                text.textContent = message || 'Modo offline';
+                dbStatus.textContent = 'LocalStorage';
+                operationMode.textContent = 'Modo offline/fallback';
+                storageType.textContent = 'Armazenamento local do navegador';
+            } else {
+                icon.className = 'fas fa-times-circle';
+                text.textContent = message || 'Erro de conexão';
+                dbStatus.textContent = 'LocalStorage (Fallback)';
+                operationMode.textContent = 'Modo fallback ativado';
+                storageType.textContent = 'Armazenamento local do navegador';
+            }
+        }
+        
+        // Função para carregar do localStorage
+        function loadFromLocalStorage() {
+            adolescentes = JSON.parse(localStorage.getItem('adolescentes_geracao_eleita')) || [];
+            renderAdolescentes();
+            atualizarRanking();
+        }
+        
+        // Função para salvar no localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('adolescentes_geracao_eleita', JSON.stringify(adolescentes));
+        }
+        
+        // Modal de adicionar adolescente
+        addAdolescentBtn.addEventListener('click', () => {
+            addAdolescentModal.style.display = 'flex';
+            document.getElementById('adolescentName').focus();
+        });
+        
+        closeAddModal.addEventListener('click', () => {
+            addAdolescentModal.style.display = 'none';
+        });
+        
+        cancelAddBtn.addEventListener('click', () => {
+            addAdolescentModal.style.display = 'none';
+        });
+
+        // Eventos do Modal de Exclusão
+        closeDeleteModal.addEventListener('click', () => {
+            deleteAdolescentModal.style.display = 'none';
+        });
+
+        cancelDeleteBtn.addEventListener('click', () => {
+            deleteAdolescentModal.style.display = 'none';
+        });
+
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (adolescentIdToDelete) {
+                await excluirAdolescente(adolescentIdToDelete);
+                deleteAdolescentModal.style.display = 'none';
+                adolescentIdToDelete = null;
+            }
+        });
+        
+        // Formulário de adicionar adolescente
+        adolescentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('adolescentName').value;
+            const idade = parseInt(document.getElementById('adolescentAge').value);
+            const contato = document.getElementById('adolescentContact').value;
+            const observacoes = document.getElementById('adolescentObservations').value;
+            
+            // Desabilitar botão de envio
+            submitAdolescentBtn.disabled = true;
+            submitAdolescentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+            
+            try {
+                if (supabaseConnected && !usingLocalStorage) {
+                    // Inserir no Supabase
+                    const { data, error } = await supabase
+                        .from('adolescentes')
+                        .insert([
+                            { 
+                                nome, 
+                                idade, 
+                                contato, 
+                                observacoes,
+                                pontos: 0
+                            }
+                        ])
+                        .select();
+                    
+                    if (error) throw error;
+                    
+                    // Adicionar à lista local
+                    if (data && data.length > 0) {
+                        adolescentes.push(data[0]);
+                        renderAdolescentes();
+                        
+                        // Mostrar notificação
+                        mostrarNotificacao(`Adolescente "${nome}" adicionado com sucesso!`, 'success');
+                    }
+                } else {
+                    // Usar localStorage
+                    const novoAdolescente = {
+                        id: Date.now(), // ID temporário
+                        nome, 
+                        idade, 
+                        contato, 
+                        observacoes,
+                        pontos: 0,
+                        criado_em: new Date().toISOString()
+                    };
+                    
+                    adolescentes.push(novoAdolescente);
+                    saveToLocalStorage();
+                    renderAdolescentes();
+                    
+                    // Mostrar notificação
+                    mostrarNotificacao(`Adolescente "${nome}" adicionado (modo offline)`, 'warning');
+                }
+                
+                // Fechar modal e limpar formulário
+                addAdolescentModal.style.display = 'none';
+                adolescentForm.reset();
+            } catch (error) {
+                console.error('Erro ao adicionar adolescente:', error);
+                mostrarNotificacao(`Erro ao adicionar adolescente: ${error.message}`, 'danger');
+            } finally {
+                // Reabilitar botão de envio
+                submitAdolescentBtn.disabled = false;
+                submitAdolescentBtn.innerHTML = '<i class="fas fa-save"></i> Salvar';
+            }
+        });
+        
+        // Modal de pontos
+        closePointsModal.addEventListener('click', () => {
+            pointsModal.style.display = 'none';
+        });
+        
+        // Modal de tabela de pontuação
+        viewPointsTableBtn.addEventListener('click', () => {
+            pointsTableModal.style.display = 'flex';
+        });
+        
+        closePointsTableModal.addEventListener('click', () => {
+            pointsTableModal.style.display = 'none';
+        });
+        
+        // Tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                
+                // Ativar tab clicada
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Mostrar conteúdo da tab
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === `${tabId}-tab`) {
+                        content.classList.add('active');
+                    }
+                });
+                
+                // Atualizar ranking se for a tab de ranking
+                if (tabId === 'ranking') {
+                    atualizarRanking();
+                }
+            });
+        });
+        
+        // Testar conexão
+        testConnectionBtn.addEventListener('click', async () => {
+            mostrarNotificacao('Testando conexão com Supabase...', 'warning');
+            supabaseConnected = false;
+            usingLocalStorage = false;
+            await initSupabase();
+        });
+        
+        // Copiar SQL
+        copySqlBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(sqlInstructions.textContent)
+                .then(() => mostrarNotificacao('SQL copiado para a área de transferência!', 'success'))
+                .catch(() => mostrarNotificacao('Não foi possível copiar o SQL', 'danger'));
+        });
+        
+        // Configurar banco de dados
+        setupDatabaseBtn.addEventListener('click', () => {
+            window.open('https://supabase.com/dashboard/project/mkheonppgqqrmbhzpyas/sql/new', '_blank');
+            mostrarNotificacao('Abrindo SQL Editor do Supabase...', 'warning');
+        });
+        
+        // Fechar modais clicando fora
+        window.addEventListener('click', (e) => {
+            if (e.target === addAdolescentModal) {
+                addAdolescentModal.style.display = 'none';
+            }
+            if (e.target === pointsModal) {
+                pointsModal.style.display = 'none';
+            }
+            if (e.target === pointsTableModal) {
+                pointsTableModal.style.display = 'none';
+            }
+            if (e.target === deleteAdolescentModal) {
+                deleteAdolescentModal.style.display = 'none';
+            }
+        });
+        
+        // Função para carregar adolescentes do Supabase
+        async function carregarAdolescentes() {
+            try {
+                loadingAdolescents.style.display = 'block';
+                
+                const { data, error } = await supabase
+                    .from('adolescentes')
+                    .select('*')
+                    .order('pontos', { ascending: false });
+                
+                if (error) throw error;
+                
+                adolescentes = data || [];
+                renderAdolescentes();
+                atualizarRanking();
+            } catch (error) {
+                console.error('Erro ao carregar adolescentes:', error);
+                mostrarNotificacao('Erro ao carregar adolescentes do Supabase', 'danger');
+                
+                adolescentsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>Erro ao carregar dados</h3>
+                        <p>Não foi possível carregar os adolescentes do banco de dados.</p>
+                        <button class="btn btn-secondary" id="retryLoadBtn" style="margin-top: 1rem;">
+                            <i class="fas fa-redo"></i> Tentar novamente
+                        </button>
+                    </div>
+                `;
+                const retryBtn = document.getElementById('retryLoadBtn');
+                if(retryBtn) {
+                    retryBtn.addEventListener('click', carregarAdolescentes);
+                }
+            } finally {
+                loadingAdolescents.style.display = 'none';
+            }
+        }
+        
+        // Função para renderizar adolescentes
+        function renderAdolescentes() {
+            if (adolescentes.length === 0) {
+                adolescentsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <h3>Nenhum adolescente cadastrado</h3>
+                        <p>Adicione adolescentes para começar a registrar pontuações.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            adolescentsContainer.innerHTML = '';
+            
+            adolescentes.forEach(adolescente => {
+                const percentualMeta = (adolescente.pontos / META_PONTUACAO) * 100;
+                
+                const adolescenteCard = document.createElement('div');
+                adolescenteCard.className = 'card adolescent-card';
+                adolescenteCard.innerHTML = `
+                    <div class="adolescent-header">
+                        <div>
+                            <div class="adolescent-name">${adolescente.nome}</div>
+                            <div style="font-size: 0.9rem; color: var(--gray); margin-top: 0.2rem;">
+                                <i class="fas fa-phone-alt"></i> ${adolescente.contato || 'Não informado'}
+                            </div>
+                        </div>
+                        <div class="adolescent-age">${adolescente.idade} anos</div>
+                    </div>
+                    
+                    <div class="adolescent-points">
+                        <div class="points-value">${adolescente.pontos}</div>
+                        <div class="points-label">Pontos acumulados</div>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span>Progresso para meta (90%)</span>
+                            <span>${Math.min(percentualMeta, 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${Math.min(percentualMeta, 100)}%; background-color: ${percentualMeta >= 100 ? '#28a745' : '#2c6bbe'}"></div>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--gray); margin-top: 0.3rem;">
+                            Meta: ${META_PONTUACAO.toFixed(0)} pontos | Máximo: ${PONTUACAO_MAXIMA_ESTIMADA} pontos
+                        </div>
+                    </div>
+                    
+                    ${adolescente.observacoes ? `<div style="margin-top: 1rem; font-size: 0.9rem; color: var(--gray);"><strong>Observações:</strong> ${adolescente.observacoes}</div>` : ''}
+                    
+                    <div class="adolescent-actions">
+                        <button class="btn btn-success add-points-btn" data-id="${adolescente.id}">
+                            <i class="fas fa-plus"></i> Pontos
+                        </button>
+                        <button class="btn btn-warning remove-points-btn" data-id="${adolescente.id}">
+                            <i class="fas fa-minus"></i> Pontos
+                        </button>
+                        <button class="btn btn-secondary view-history-btn" data-id="${adolescente.id}">
+                            <i class="fas fa-history"></i> Histórico
+                        </button>
+                        <button class="btn btn-danger delete-adolescent-btn delete-btn" data-id="${adolescente.id}" data-name="${adolescente.nome}">
+                            <i class="fas fa-trash"></i> Excluir Adolescente
+                        </button>
+                    </div>
+                `;
+                
+                adolescentsContainer.appendChild(adolescenteCard);
+            });
+            
+            // Adicionar eventos aos botões
+            document.querySelectorAll('.add-points-btn').forEach(btn => {
+                btn.addEventListener('click', () => abrirModalPontos(btn.getAttribute('data-id'), 'add'));
+            });
+            
+            document.querySelectorAll('.remove-points-btn').forEach(btn => {
+                btn.addEventListener('click', () => abrirModalPontos(btn.getAttribute('data-id'), 'remove'));
+            });
+            
+            document.querySelectorAll('.view-history-btn').forEach(btn => {
+                btn.addEventListener('click', () => verHistorico(btn.getAttribute('data-id')));
+            });
+
+            document.querySelectorAll('.delete-adolescent-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const nome = btn.getAttribute('data-name');
+                    abrirModalExcluir(id, nome);
+                });
+            });
+        }
+        
+        // Função para abrir modal de exclusão
+        function abrirModalExcluir(id, nome) {
+            adolescentIdToDelete = id;
+            deleteAdolescentName.textContent = nome;
+            deleteAdolescentModal.style.display = 'flex';
+        }
+
+        // Função para excluir adolescente
+        async function excluirAdolescente(id) {
+            const nome = adolescentes.find(a => a.id == id)?.nome || 'Desconhecido';
+            
+            try {
+                if (supabaseConnected && !usingLocalStorage) {
+                    const { error } = await supabase
+                        .from('adolescentes')
+                        .delete()
+                        .eq('id', id);
+                    
+                    if (error) throw error;
+                } else {
+                    // Usar localStorage
+                    const index = adolescentes.findIndex(a => a.id == id);
+                    if (index > -1) {
+                        adolescentes.splice(index, 1);
+                        saveToLocalStorage();
+                    }
+                }
+                
+                // Atualizar a lista local e a interface
+                const index = adolescentes.findIndex(a => a.id == id);
+                if (index > -1) {
+                    adolescentes.splice(index, 1);
+                }
+                
+                renderAdolescentes();
+                atualizarRanking();
+                
+                mostrarNotificacao(`Adolescente "${nome}" excluído com sucesso!`, 'success');
+            } catch (error) {
+                console.error('Erro ao excluir adolescente:', error);
+                mostrarNotificacao(`Erro ao excluir adolescente: ${error.message}`, 'danger');
+            }
+        }
+        
+        // Função para abrir modal de pontos
+        function abrirModalPontos(id, tipo) {
+            const adolescente = adolescentes.find(a => a.id == id);
+            if (!adolescente) return;
+            
+            const modalTitle = document.getElementById('pointsModalTitle');
+            const modalBody = document.getElementById('pointsModalBody');
+            
+            if (tipo === 'add') {
+                modalTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Adicionar Pontos';
+                
+                modalBody.innerHTML = `
+                    <h3>Adicionar pontos para ${adolescente.nome}</h3>
+                    <p>Selecione a atividade para adicionar pontos:</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin-top: 1.5rem;">
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Presença no culto">
+                            <i class="fas fa-church"></i> Culto (+10)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="5" data-activity="Presença na EBD">
+                            <i class="fas fa-bible"></i> EBD (+5)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="5" data-activity="Presença em Ensaio">
+                            <i class="fas fa-music"></i> Ensaio (+5)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Participação em Saídas">
+                            <i class="fas fa-hiking"></i> Saída (+10)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="20" data-activity="Ação Social / Evangelismo">
+                            <i class="fas fa-hands-helping"></i> Evangelismo (+20)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Dinâmica Especial em Grupo">
+                            <i class="fas fa-users"></i> Dinâmica (+10)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Frequência perfeita no mês">
+                            <i class="fas fa-star"></i> Frequência Perfeita (+10)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="5" data-activity="Pontualidade constante">
+                            <i class="fas fa-clock"></i> Pontualidade (+5)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Destaque espiritual do mês">
+                            <i class="fas fa-award"></i> Destaque Espiritual (+10)
+                        </button>
+                        <button class="btn btn-success point-option" data-points="10" data-activity="Leitura bíblica mensal concluída">
+                            <i class="fas fa-book"></i> Leitura Bíblica (+10)
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--light-gray);">
+                        <button class="btn btn-secondary" id="cancelPointsBtn" style="width: 100%;">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                `;
+            } else {
+                modalTitle.innerHTML = '<i class="fas fa-minus-circle"></i> Remover Pontos';
+                
+                modalBody.innerHTML = `
+                    <h3>Remover pontos de ${adolescente.nome}</h3>
+                    <p>Selecione o motivo para remover pontos:</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin-top: 1.5rem;">
+                        <button class="btn btn-danger point-option" data-points="-10" data-activity="Falta sem justificativa no culto">
+                            <i class="fas fa-times"></i> Falta no Culto (-10)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-5" data-activity="Falta sem justificativa na EBD">
+                            <i class="fas fa-times"></i> Falta na EBD (-5)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-5" data-activity="Falta sem justificativa em ensaio">
+                            <i class="fas fa-times"></i> Falta no Ensaio (-5)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-10" data-activity="Falta em saída">
+                            <i class="fas fa-times"></i> Falta em Saída (-10)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-5" data-activity="Atraso frequente no mês">
+                            <i class="fas fa-clock"></i> Atraso (-5)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-5" data-activity="Uso inadequado do celular">
+                            <i class="fas fa-mobile-alt"></i> Celular Inadequado (-5)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-10" data-activity="Desrespeito à liderança ou colega">
+                            <i class="fas fa-exclamation-triangle"></i> Desrespeito (-10)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-10" data-activity="Brincadeiras ofensivas">
+                            <i class="fas fa-comment-slash"></i> Brincadeira Ofensiva (-10)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-15" data-activity="Falta de compromisso repetitiva">
+                            <i class="fas fa-exclamation-circle"></i> Falta de Compromisso (-15)
+                        </button>
+                        <button class="btn btn-danger point-option" data-points="-10" data-activity="Falta em momento de oração">
+                            <i class="fas fa-pray"></i> Falta em Oração (-10)
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--light-gray);">
+                        <button class="btn btn-secondary" id="cancelPointsBtn" style="width: 100%;">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                `;
+            }
+            
+            // Adicionar eventos aos botões de pontos
+            setTimeout(() => {
+                document.querySelectorAll('.point-option').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const pontos = parseInt(this.getAttribute('data-points'));
+                        const atividade = this.getAttribute('data-activity');
+                        
+                        const novosPontos = adolescente.pontos + pontos;
+                        
+                        try {
+                            if (supabaseConnected && !usingLocalStorage) {
+                                const { data, error } = await supabase
+                                    .from('adolescentes')
+                                    .update({ pontos: novosPontos })
+                                    .eq('id', adolescente.id)
+                                    .select();
+                                
+                                if (error) throw error;
+                                
+                                const { error: historicoError } = await supabase
+                                    .from('historico_pontos')
+                                    .insert([
+                                        { 
+                                            adolescente_id: adolescente.id,
+                                            nome_adolescente: adolescente.nome,
+                                            atividade,
+                                            pontos,
+                                            total_pontos: novosPontos
+                                        }
+                                    ]);
+                                
+                                if (historicoError) throw historicoError;
+                            } else {
+                                adolescente.pontos = novosPontos;
+                                saveToLocalStorage();
+                            }
+                            
+                            // Atualizar localmente
+                            const index = adolescentes.findIndex(a => a.id == adolescente.id);
+                            if (index > -1) {
+                                adolescentes[index].pontos = novosPontos;
+                            }
+                            
+                            renderAdolescentes();
+                            atualizarRanking();
+                            
+                            const tipoNotificacao = pontos > 0 ? 'success' : 'warning';
+                            const mensagem = pontos > 0 
+                                ? `+${pontos} pontos para ${adolescente.nome} (${atividade})`
+                                : `${pontos} pontos para ${adolescente.nome} (${atividade})`;
+                            
+                            mostrarNotificacao(mensagem, tipoNotificacao);
+                            
+                            pointsModal.style.display = 'none';
+                        } catch (error) {
+                            console.error('Erro ao atualizar pontos:', error);
+                            mostrarNotificacao(`Erro ao atualizar pontos: ${error.message}`, 'danger');
+                        }
+                    });
+                });
+                
+                document.getElementById('cancelPointsBtn').addEventListener('click', () => {
+                    pointsModal.style.display = 'none';
+                });
+            }, 10);
+            
+            pointsModal.style.display = 'flex';
+        }
+        
+        // Função para ver histórico
+        async function verHistorico(id) {
+            const adolescente = adolescentes.find(a => a.id == id);
+            if (!adolescente) return;
+            
+            const modalTitle = document.getElementById('pointsModalTitle');
+            const modalBody = document.getElementById('pointsModalBody');
+            
+            modalTitle.innerHTML = `<i class="fas fa-history"></i> Histórico de ${adolescente.nome}`;
+            
+            if (usingLocalStorage) {
+                modalBody.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-info-circle"></i>
+                        <h3>Histórico não disponível</h3>
+                        <p>No modo offline, apenas a pontuação atual é armazenada.</p>
+                        <p>Conecte-se ao Supabase para habilitar o histórico completo.</p>
+                    </div>
+                    <div style="margin-top: 1.5rem;">
+                        <button class="btn btn-secondary" id="closeHistoryBtn" style="width: 100%;">
+                            <i class="fas fa-times"></i> Fechar
+                        </button>
+                    </div>
+                `;
+            } else {
+                modalBody.innerHTML = `
+                    <div class="loading">
+                        <i class="fas fa-spinner"></i>
+                        <p>Carregando histórico...</p>
+                    </div>
+                `;
+                
+                try {
+                    const { data, error } = await supabase
+                        .from('historico_pontos')
+                        .select('*')
+                        .eq('adolescente_id', id)
+                        .order('data', { ascending: false });
+                    
+                    if (error) throw error;
+                    
+                    if (!data || data.length === 0) {
+                        modalBody.innerHTML = `
+                            <div class="empty-state">
+                                <i class="fas fa-history"></i>
+                                <h3>Nenhum registro no histórico</h3>
+                                <p>As atividades registradas aparecerão aqui.</p>
+                            </div>
+                            <div style="margin-top: 1.5rem;">
+                                <button class="btn btn-secondary" id="closeHistoryBtn" style="width: 100%;">
+                                    <i class="fas fa-times"></i> Fechar
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        let historicoHTML = `
+                            <h3>Histórico de atividades</h3>
+                            <div class="table-container" style="margin-top: 1rem; max-height: 400px; overflow-y: auto;">
+                                <table class="points-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Data</th>
+                                            <th>Atividade</th>
+                                            <th>Pontos</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                        `;
+                        
+                        data.forEach(registro => {
+                            const dataFormatada = new Date(registro.data).toLocaleDateString('pt-BR');
+                            historicoHTML += `
+                                <tr>
+                                    <td>${dataFormatada}</td>
+                                    <td>${registro.atividade}</td>
+                                    <td class="${registro.pontos > 0 ? 'points-positive' : 'points-negative'}">${registro.pontos > 0 ? '+' : ''}${registro.pontos}</td>
+                                    <td>${registro.total_pontos}</td>
+                                </tr>
+                            `;
+                        });
+                        
+                        historicoHTML += `
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top: 1.5rem;">
+                                <button class="btn btn-secondary" id="closeHistoryBtn" style="width: 100%;">
+                                    <i class="fas fa-times"></i> Fechar
+                                </button>
+                            </div>
+                        `;
+                        
+                        modalBody.innerHTML = historicoHTML;
+                    }
+                } catch (error) {
+                    console.error('Erro ao carregar histórico:', error);
+                    modalBody.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <h3>Erro ao carregar histórico</h3>
+                            <p>Não foi possível carregar o histórico de atividades.</p>
+                        </div>
+                        <div style="margin-top: 1.5rem;">
+                            <button class="btn btn-secondary" id="closeHistoryBtn" style="width: 100%;">
+                                <i class="fas fa-times"></i> Fechar
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+            
+            setTimeout(() => {
+                document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+                    pointsModal.style.display = 'none';
+                });
+            }, 10);
+            
+            pointsModal.style.display = 'flex';
+        }
+        
+        // Função para atualizar ranking
+        function atualizarRanking() {
+            if (adolescentes.length === 0) {
+                rankingBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <h3>Nenhum adolescente cadastrado</h3>
+                                <p>Adicione adolescentes para visualizar o ranking.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            const ranking = [...adolescentes].sort((a, b) => b.pontos - a.pontos);
+            
+            rankingBody.innerHTML = '';
+            
+            ranking.forEach((adolescente, index) => {
+                const percentualMeta = (adolescente.pontos / META_PONTUACAO) * 100;
+                const posicao = index + 1;
+                let posicaoIcon = `${posicao}º`;
+                
+                if (posicao === 1) posicaoIcon = '🥇 1º';
+                if (posicao === 2) posicaoIcon = '🥈 2º';
+                if (posicao === 3) posicaoIcon = '🥉 3º';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${posicaoIcon}</strong></td>
+                    <td>${adolescente.nome}</td>
+                    <td><strong>${adolescente.pontos}</strong></td>
+                    <td>
+                        <div class="progress-bar" style="height: 8px; margin-top: 5px;">
+                            <div class="progress-fill" style="width: ${Math.min(percentualMeta, 100)}%;"></div>
+                        </div>
+                        <div style="font-size: 0.8rem; margin-top: 3px;">${Math.min(percentualMeta, 100).toFixed(1)}%</div>
+                    </td>
+                `;
+                
+                rankingBody.appendChild(row);
+            });
+        }
+        
+        // Função para mostrar notificações
+        function mostrarNotificacao(mensagem, tipo = 'success') {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.style.backgroundColor = tipo === 'success' ? 'var(--success)' : 
+                                                tipo === 'warning' ? 'var(--warning)' : 
+                                                tipo === 'danger' ? 'var(--danger)' : 'var(--primary)';
+            
+            const icon = tipo === 'success' ? 'fa-check-circle' : 
+                         tipo === 'warning' ? 'fa-exclamation-circle' : 
+                         tipo === 'danger' ? 'fa-exclamation-triangle' : 'fa-info-circle';
+            
+            notification.innerHTML = `
+                <i class="fas ${icon}"></i>
+                <span>${mensagem}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        // Inicializar a aplicação
+        document.addEventListener('DOMContentLoaded', () => {
+            initSupabase();
+        });
+    </script>
+</body>
+</html>
